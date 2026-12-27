@@ -1,0 +1,36 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+
+{% block content_title %}
+  {{ block.super }}
+  {% if request.user.is_superuser and original.pk %}
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0 18px;padding:12px 16px;background:#f2f5fc;border:1px solid #dae3f4;border-radius:10px;">
+      <strong style="color:#182137;margin-right:4px;">Рішення адміністратора:</strong>
+      {% if approval_status == "APPROVED" %}
+        <span style="padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:#e6f4ea;color:#137333;">Підтверджено</span>
+        {% if can_reject_target %}
+          <a href="{{ reject_url }}?next={{ request.path|urlencode }}"
+             style="padding:6px 14px;border-radius:8px;background:#b42318;color:#fff;font-size:12px;font-weight:600;text-decoration:none;">
+            Відхилити / Відкликати доступ
+          </a>
+        {% endif %}
+      {% elif approval_status == "REJECTED" %}
+        <span style="padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:#fce8e6;color:#b42318;">Відхилено</span>
+        <a href="{{ approve_url }}?next={{ request.path|urlencode }}"
+           style="padding:6px 14px;border-radius:8px;background:#425b9a;color:#fff;font-size:12px;font-weight:600;text-decoration:none;">
+          Підтвердити заявку
+        </a>
+      {% else %}
+        <span style="padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:#fef7e0;color:#b06000;">Очікує на розгляд</span>
+        <a href="{{ approve_url }}?next={{ request.path|urlencode }}"
+           style="padding:6px 14px;border-radius:8px;background:#425b9a;color:#fff;font-size:12px;font-weight:600;text-decoration:none;">
+          Підтвердити заявку
+        </a>
+        <a href="{{ reject_url }}?next={{ request.path|urlencode }}"
+           style="padding:6px 14px;border-radius:8px;background:#fce8e6;color:#b42318;font-size:12px;font-weight:600;text-decoration:none;">
+          Відхилити
+        </a>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,210 @@
+%% Transcribed directly from assets/database/database.xml and assets/database/database.png
+%% Sprint 1 entities: User, Student (excl. savedMaterials), Teacher, teacher_subject, Subject, Admin
+%% Future-sprint entities (DO NOT create in Sprint 1): Psychologist, Tag, Material, material_tag,
+%%   MaterialAttachment, ExternalInteractiveResource, Podcast, podcast_tag (mislabeled teacher_subject in XML),
+%%   PodcastStudyTool, News, NewsMedia, NewsPollOption, NewsRegistation, NewsVote
+%%
+%% Known XML discrepancies preserved in comments:
+%% - User(AbstractUser): inherits Django AbstractUser fields (password, is_active, is_staff, is_superuser, last_login, date_joined, first_name, last_name, groups, user_permissions); no approval_status column in XML.
+%% - Student: uses camelCase classLetter and savedMaterials.
+%% - Duplicate table label in XML: cell r7fJAEBR8Iz-SXwkbBJD-30 is labeled "teacher_subject" but contains (id, tag_id, podcast_id) linking Podcast and Tag.
+%% - NewsRegistation: spelling typo in XML (missing "r").
+%% - NewsVote.option: XML states ForeignKey(News) instead of ForeignKey(NewsPollOption).
+%% - ExternalInteractiveResource.material: XML states relative_name instead of related_name.
+%% - PodcastStudyTool.podcast: XML states ForeignField instead of ForeignKey.
+%% - News.updated_at: XML states auto_now_add=true instead of auto_now=True.
+
+erDiagram
+    User {
+        UUIDField id PK "AbstractUser subclass"
+        EmailField email UK "unique=True"
+        CharField full_name
+        CharField role "TextChoices: STUDENT | TEACHER | ADMIN | PSYCHOLOGIST"
+        ImageField avatar "null=True"
+        DateTimeField created_at "auto_now_add=True"
+    }
+
+    Student {
+        UUIDField user_ptr_id PK,FK "inherits User(AbstractUser)"
+        PositiveSmallIntegerField grade
+        CharField classLetter "camelCase in XML"
+    }
+
+    Teacher {
+        UUIDField user_ptr_id PK,FK "inherits User(AbstractUser)"
+    }
+
+    Admin {
+        UUIDField user_ptr_id PK,FK "inherits User(AbstractUser)"
+        CharField school_name
+        CharField position
+    }
+
+    Psychologist {
+        UUIDField user_ptr_id PK,FK "inherits User(AbstractUser) [future sprint]"
+        JSONField consultation_schedule
+    }
+
+    Subject {
+        AutoField id PK
+        CharField name UK "unique=True"
+        SlugField slug
+    }
+
+    teacher_subject {
+        AutoField id PK
+        UUIDField teacher_id FK
+        AutoField subject_id FK
+    }
+
+    Tag {
+        AutoField id PK "[future sprint]"
+        CharField name UK "unique=True"
+        SlugField slug
+    }
+
+    Material {
+        AutoField id PK "[future sprint]"
+        UUIDField author FK "User"
+        UUIDField reviewed_by FK "User, null=True, blank=True"
+        AutoField subject FK "Subject"
+        CharField title
+        TextField description_html
+        CharField material_type "TEST | TEXTBOOK | IZZI INTERFACE | ARTICLE"
+        CharField visibility "PUBLIC | TEACHER_ONLY | LINK_ONLY | PRIVATE"
+        JSONField permissions_json
+        CharField approval_status "DRAFT | APPROVED | PENDING | DECLINED, null=True, blank=True"
+        DateTimeField created_at "auto_now_add=True"
+    }
+
+    material_tag {
+        AutoField id PK "[future sprint]"
+        AutoField material_id FK
+        AutoField tag_id FK
+    }
+
+    MaterialAttachment {
+        AutoField id PK "[future sprint]"
+        AutoField material FK "related_name=attachments"
+        FileField file
+        CharField file_type "PDF | IMAGE | ARCHIVE | DOCUMENT"
+        CharField original_name
+        CharField ai_scan_status "NOT_SCANNED | TEST_DETECTED | SCANNING | NOT_A_TEST"
+        JSONField detected_questions_preview "null=True, blank=True"
+    }
+
+    ExternalInteractiveResource {
+        AutoField id PK "[future sprint]"
+        AutoField material UK,FK "OneToOneField(Material)"
+        CharField platform
+        URLField external_url
+        TextField embed_code
+        PositiveSmallIntegerField grade
+    }
+
+    Podcast {
+        AutoField id PK "[future sprint]"
+        UUIDField author FK "User (Teacher or Student)"
+        UUIDField approved_by_teacher FK "Teacher, null=True, blank=True"
+        AutoField subject FK "Subject"
+        CharField title
+        TextField description_text
+        TextField script_text
+        FileField audio_file "private storage"
+        CharField source_type "AI_TTS | TEACHER_RECORD | STUDENT_RECORD"
+        BooleanField is_public "default=False"
+        CharField teacher_permission_status "NOT_REQUIRED | PENDING | APPROVED | REJECTED"
+        CharField moderation_status "PENDING | APPROVED | REJECTED"
+        BooleanField allow_student_audio_access "default=False"
+    }
+
+    podcast_tag {
+        AutoField id PK "[future sprint; mislabeled teacher_subject in XML]"
+        AutoField tag_id FK
+        AutoField podcast_id FK
+    }
+
+    PodcastStudyTool {
+        AutoField id PK "[future sprint]"
+        AutoField podcast FK "Podcast (XML typo: ForeignField)"
+        CharField tool_type "FLASHCARDS | NOTES"
+        JSONField content_json
+    }
+
+    News {
+        AutoField id PK "[future sprint]"
+        UUIDField author FK "User"
+        CharField section "APP_NEWS | LYCEUM_NEWS"
+        CharField title
+        TextField content_html
+        ImageField cover_image
+        BooleanField has_registration
+        BooleanField has_voting
+        DateTimeField created_at "auto_now_add=True"
+        DateTimeField updated_at "XML: auto_now_add=True"
+    }
+
+    NewsMedia {
+        AutoField id PK "[future sprint]"
+        AutoField news FK "related_name=media_items, null=True, blank=True"
+        CharField media_type "IMAGE | VIDEO_FILE | VIDEO_EMBED"
+        FileField file "null=True, blank=True"
+        URLField external_url "null=True, blank=True"
+        CharField caption "blank=True"
+        DateTimeField uploaded_at "auto_now_add=True"
+    }
+
+    NewsPollOption {
+        AutoField id PK "[future sprint]"
+        AutoField news FK "News"
+        CharField option_text
+    }
+
+    NewsRegistation {
+        AutoField id PK "[future sprint; typo in XML name]"
+        AutoField news FK "News"
+        UUIDField user FK "User"
+        JSONField form_data
+        DateTimeField registered_at
+    }
+
+    NewsVote {
+        AutoField id PK "[future sprint]"
+        AutoField option FK "XML: ForeignKey(News) [likely NewsPollOption]"
+        UUIDField user FK "User"
+    }
+
+    %% Inheritance (UML generalization to User)
+    User ||--o| Student : "inherits"
+    User ||--o| Teacher : "inherits"
+    User ||--o| Admin : "inherits"
+    User ||--o| Psychologist : "inherits"
+
+    %% Sprint 1 M2M
+    Teacher ||--o{ teacher_subject : "has"
+    Subject ||--o{ teacher_subject : "assigned to"
+
+    %% Future-sprint relations
+    Student }o--o{ Material : "savedMaterials"
+    User ||--o{ Material : "author"
+    User ||--o{ Material : "reviewed_by"
+    Subject ||--o{ Material : "subject"
+    Material ||--o{ material_tag : "has"
+    Tag ||--o{ material_tag : "labels"
+    Material ||--o| ExternalInteractiveResource : "interactive_resource"
+    Material ||--o{ MaterialAttachment : "attachments"
+
+    User ||--o{ Podcast : "author"
+    Teacher ||--o{ Podcast : "approved_by_teacher"
+    Subject ||--o{ Podcast : "subject"
+    Podcast ||--o{ podcast_tag : "has"
+    Tag ||--o{ podcast_tag : "labels"
+    Podcast ||--o{ PodcastStudyTool : "study tools"
+
+    User ||--o{ News : "author"
+    News ||--o{ NewsMedia : "media_items"
+    News ||--o{ NewsPollOption : "poll options"
+    News ||--o{ NewsRegistation : "registrations"
+    User ||--o{ NewsRegistation : "registered user"
+    News ||--o{ NewsVote : "option (per XML)"
+    User ||--o{ NewsVote : "voter"

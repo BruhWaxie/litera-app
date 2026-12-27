@@ -1,0 +1,314 @@
+%% Transcribed from assets/user-flow/userflow.png
+%% Note: Sprint 1 implements ONLY the Auth & Onboarding subgraph + Home hub screen + Admin application review (Django Admin).
+%% Figma adds "Registration · Sent to school" between Sign up as Student/Teacher and returning to Login;
+%% in userflow.png the arrows go straight back to Login page.
+
+flowchart TD
+    %% =========================================================
+    %% 1. ENTRY, AUTH & ONBOARDING (SPRINT 1 SCOPE)
+    %% =========================================================
+    subgraph SPRINT1_AUTH["Entry, Auth and Onboarding (Sprint 1)"]
+        enter(("enter"))
+        welcome["welcome page"]
+        login["login page"]
+        is_admin{"login as admin"}
+        app_field["application field"]
+        no_account{"Don't have an account?"}
+        signup["Sign up page"]
+        signup_student["sign up as student"]
+        signup_teacher["sign up as teacher"]
+        finish(("finish"))
+        home_hub["Home page"]
+
+        enter --> welcome
+        welcome --> login
+        login --> is_admin
+        is_admin -->|Yes| app_field
+        is_admin -->|No| login
+        login --> no_account
+        no_account -->|Yes| signup
+        no_account -->|no| login
+        signup --> signup_student
+        signup --> signup_teacher
+        signup_student --> login
+        signup_teacher --> login
+        login --> home_hub
+        home_hub --> finish
+        finish --> login
+    end
+
+    %% Main hub tabs
+    home_hub --> tab_home["Home"]
+    home_hub --> tab_materials["Materials"]
+    home_hub --> bots_role{"Bots"}
+    home_hub --> tab_profile["Profile"]
+
+    %% =========================================================
+    %% 2. HOME / NEWS (FUTURE SPRINT)
+    %% =========================================================
+    subgraph HOME_NEWS["Home and News (Future Sprint)"]
+        news["news"]
+        election["election"]
+        news_admin{"admin"}
+        publicate{"Publicate"}
+        publicate_page["Publicate page"]
+        news_page["News page"]
+        news_reg{"registration"}
+        reg_link["registration link"]
+        recent_open_mats["recent opened materials"]
+        school_mat["school material"]
+        school_mat_page["school material page"]
+        school_chosen{"chosen material"}
+        school_mat_info["Material info"]
+        school_save{"save button"}
+
+        tab_home --> news
+        tab_home --> recent_open_mats
+        news --> election
+        news --> news_admin
+        news_admin -->|Yes| publicate
+        publicate -->|Yes| publicate_page
+        publicate -->|No| news_page
+        news_admin -->|No| news_page
+        news_page --> news_reg
+        news_reg -->|yes| reg_link
+        reg_link --> news_page
+        news_reg -->|no| news_page
+        news_page --> news
+
+        tab_home --> school_mat
+        school_mat --> school_mat_page
+        school_mat_page --> school_chosen
+        school_chosen -->|Yes| school_mat_info
+        school_chosen -->|No| school_mat_page
+        school_mat_info --> school_save
+        school_save -->|Yes| school_mat_page
+        school_save -->|No| school_mat_info
+    end
+
+    %% =========================================================
+    %% 3. MATERIALS (FUTURE SPRINT)
+    %% =========================================================
+    subgraph MATERIALS["Materials (Future Sprint)"]
+        btn_plus["button '+'"]
+        file_opt["file option"]
+        fill_cond["fill in condition field"]
+        pub_type{"type of publication"}
+        pub_user{"user"}
+        pub_student["student"]
+        pub_teacher["teacher"]
+        app_moderation["application for moderation"]
+        forward_pub["forward publication"]
+
+        mat_page["materials page"]
+        recommended["recommended"]
+        recommend_page["recommend page"]
+        rec_chosen{"chosen material"}
+        rec_info["Material info"]
+        rec_save{"save button"}
+
+        recently_opened["recently opened"]
+        recently_opened_page["recently opened page"]
+        ro_chosen{"chosen material"}
+        ro_info["material info"]
+        ro_save{"save button"}
+
+        search_btn["search button"]
+        search_field["search field"]
+        filters{"filters"}
+
+        my_materials["My materials"]
+        my_materials_page["My materials page"]
+        mm_chosen{"chosen material"}
+        mm_info["material info"]
+        edit_mat{"edit material"}
+
+        tab_materials --> btn_plus
+        btn_plus --> file_opt
+        file_opt --> fill_cond
+        fill_cond --> pub_type
+        pub_type -->|Private| tab_materials
+        pub_type -->|Public| pub_user
+        pub_user --> pub_student
+        pub_user --> pub_teacher
+        pub_student --> app_moderation
+        pub_teacher --> forward_pub
+
+        tab_materials --> mat_page
+        mat_page --> recommended
+        recommended --> recommend_page
+        recommend_page --> rec_chosen
+        rec_chosen -->|No| recommend_page
+        rec_chosen -->|Yes| rec_info
+        rec_info --> rec_save
+        rec_save -->|Yes| recommend_page
+        rec_save -->|No| rec_info
+
+        mat_page --> recently_opened
+        recently_opened --> recently_opened_page
+        recently_opened_page --> ro_chosen
+        ro_chosen -->|No| recently_opened_page
+        ro_chosen -->|Yes| ro_info
+        ro_info --> ro_save
+        ro_save -->|Yes| recently_opened_page
+        ro_save -->|No| ro_info
+        recent_open_mats --> recently_opened_page
+
+        tab_home --> search_btn
+        search_btn --> search_field
+        search_field --> filters
+        filters -->|Yes| search_field
+        filters -->|No| search_field
+
+        tab_home --> my_materials
+        my_materials --> my_materials_page
+        my_materials_page --> mm_chosen
+        mm_chosen -->|No| my_materials_page
+        mm_chosen -->|Yes| mm_info
+        mm_info --> edit_mat
+        edit_mat -->|No| my_materials_page
+        edit_mat -->|Yes| filters
+    end
+
+    %% =========================================================
+    %% 4. SESSIONS (FUTURE SPRINT)
+    %% =========================================================
+    subgraph SESSIONS["Sessions (Future Sprint)"]
+        session["Session"]
+        sess_user{"user"}
+        enter_code["enter session code"]
+        sess_page["session page"]
+        end_sess_student["end session page/result"]
+
+        create_sess["Create Session"]
+        add_mats["Add materials"]
+        cfg_pub["Configure publication"]
+        cfg_cond["Configure session conditions"]
+        launch_sess{"launch session 'go live'"}
+        save_sess{"save"}
+        get_code["get code/accept request"]
+        conduct_sess["conduct a session"]
+        end_sess_teacher["end session page"]
+
+        tab_materials --> session
+        session --> sess_user
+        sess_user -->|Student| enter_code
+        enter_code --> sess_page
+        sess_page --> end_sess_student
+
+        sess_user -->|teacher| create_sess
+        create_sess --> add_mats
+        add_mats --> cfg_pub
+        cfg_pub --> cfg_cond
+        cfg_cond --> launch_sess
+        launch_sess -->|No| save_sess
+        save_sess -->|No| create_sess
+        save_sess -->|Yes| recently_opened_page
+        launch_sess -->|Yes| get_code
+        get_code --> conduct_sess
+        conduct_sess --> end_sess_teacher
+    end
+
+    %% =========================================================
+    %% 5. BOTS / CHECKS & COURSES (FUTURE SPRINT)
+    %% =========================================================
+    subgraph BOTS["Bots / Checks and Courses (Future Sprint)"]
+        %% Student branch
+        course_page["Course page"]
+        select_course["select course"]
+        check_status{"check course status"}
+        locked_ind["red indicator, locked field"]
+        start_btn{"'start' button"}
+        tasks_page["tasks page"]
+        voh_link["link for VOH"]
+        take_test{"take a test"}
+        test_page["test page"]
+        save_progress{"save progress"}
+        saved_data["saved in data"]
+
+        bots_role -->|Student| course_page
+        course_page --> select_course
+        select_course --> check_status
+        check_status -->|locked| locked_ind
+        check_status -->|unlocked| start_btn
+        start_btn -->|No| course_page
+        start_btn -->|Yes| tasks_page
+        tasks_page --> voh_link
+        voh_link --> take_test
+        take_test -->|No| tasks_page
+        take_test -->|Yes| test_page
+        tasks_page --> save_progress
+        save_progress -->|No| course_page
+        save_progress -->|Yes| saved_data
+
+        %% Teacher branch
+        work_checks["work checks page"]
+        checklist["check-list page"]
+        wc_file["file option"]
+        wc_ai_cond["input condition AI must follow"]
+        wc_answers["field for filling answers"]
+        plagiarism["AI anti-plagiarism page"]
+        plag_download["file download"]
+        text_analyse["text analyse"]
+        matches{"matches found?"}
+        details_dec{"details"}
+        details_page["details page"]
+
+        bots_role -->|Teacher| work_checks
+        work_checks --> checklist
+        work_checks --> wc_file
+        wc_file --> wc_ai_cond
+        work_checks --> wc_answers
+        work_checks --> plagiarism
+        plagiarism --> plag_download
+        plag_download --> text_analyse
+        text_analyse --> matches
+        matches -->|No| plagiarism
+        matches -->|Yes| details_dec
+        details_dec -->|No| plagiarism
+        details_dec -->|Yes| details_page
+    end
+
+    %% =========================================================
+    %% 6. PROFILE (FUTURE SPRINT)
+    %% =========================================================
+    subgraph PROFILE["Profile (Future Sprint)"]
+        profile_page["profile page"]
+        personal_data["personal data"]
+        submit_app{"submit an application"}
+        app_page["application page"]
+        send_btn{"'send' button"}
+        pfp["pfp"]
+        set_pfp{"set pfp"}
+        photo_dl["photo download option"]
+        prof_user{"user"}
+        prof_teacher["teacher/admin"]
+        prof_student["student"]
+        my_subject["my subject"]
+        my_class["my class"]
+        my_teacher["my teacher"]
+        prof_my_mats{"my materials"}
+
+        tab_profile --> profile_page
+        profile_page --> personal_data
+        profile_page --> submit_app
+        submit_app -->|yes| app_page
+        app_page --> send_btn
+        send_btn -->|no| app_page
+        send_btn -->|yes| profile_page
+
+        profile_page --> pfp
+        pfp --> set_pfp
+        set_pfp -->|Yes| photo_dl
+        set_pfp -->|No| pfp
+
+        profile_page --> prof_user
+        prof_user --> prof_teacher
+        prof_user --> prof_student
+        prof_teacher --> my_subject
+        prof_teacher --> my_class
+        prof_teacher --> prof_my_mats
+        prof_my_mats -->|Yes| my_materials
+        prof_my_mats -->|No| profile_page
+        prof_student --> my_teacher
+    end

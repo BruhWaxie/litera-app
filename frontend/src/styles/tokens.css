@@ -1,0 +1,65 @@
+:root {
+  /* Brand palette from Identity.png & Figma */
+  --color-primary: #425b9a;
+  --color-primary-hover: #364d86;
+  --color-accent: #76c0ec;
+  --color-welcome-lambda: #ffc0ca;
+  --color-welcome-heading: #fff6dc;
+
+  /* Surfaces */
+  --color-bg-white: #ffffff;
+  --color-bg-home: #f2f2f7;
+  --color-surface-tint: #f2f5fc;
+  --color-surface-selected: #f2f6fd;
+  --color-chip-bg: #e0e9fa;
+  --color-progress-track: #d8e6f5;
+  --color-nav-active: rgb(173 173 173 / 0.3);
+
+  /* Borders */
+  --color-border: #9eaec3;
+  --color-border-soft: #dae3f4;
+
+  /* Text */
+  --color-text-primary: #182137;
+  --color-text-secondary: #536075;
+  --color-text-placeholder: #637083;
+  --color-text-muted: #757575;
+  --color-text-black: #000000;
+  --color-text-on-dark-muted: #c6c6c6;
+  --color-text-on-dark-soft: #f8eeee;
+
+  /* Feedback */
+  --color-danger: #b42318;
+  --color-danger-bg: #fef3f2;
+  --color-danger-border: #fecdca;
+
+  /* Typography */
+  --font-serif: "Zakon", Georgia, serif;
+  --font-sans: "e-Ukraine", system-ui, -apple-system, sans-serif;
+  --font-head: "e-Ukraine Head", "e-Ukraine", system-ui, sans-serif;
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius-md: 12px;
+  --radius-card: 16px;
+  --radius-poster: 18px;
+  --radius-pill: 28px;
+  --radius-full: 9999px;
+
+  /* Adaptive touch target */
+  --target-size: 24px;
+
+  /* Motion system */
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-micro: 180ms;
+  --duration-control: 220ms;
+  --duration-enter: 380ms;
+  --stagger-step: 55ms;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target-size: 44px;
+  }
+}
