@@ -57,40 +57,141 @@ function getInitials(user) {
     .join("");
 }
 
+function getDisplayName(user, fallback) {
+  const shortName = [user?.first_name, user?.last_name].filter(Boolean).join(" ");
+  if (shortName) return shortName;
+  if (user?.full_name) {
+    return user.full_name.trim().split(/\s+/).slice(0, 2).join(" ");
+  }
+  return fallback;
+}
+
+function DotsIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="5" cy="12" r="2" />
+      <circle cx="12" cy="12" r="2" />
+      <circle cx="19" cy="12" r="2" />
+    </svg>
+  );
+}
+
+function SidebarToggleIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M10 3.5L5.5 8L10 12.5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function ProfileMenuContent({ user, displayName, onLogout, onClose }) {
+  return (
+    <>
+      <div className="profile-dropdown-header">
+        <span className="profile-dropdown-name">{user?.full_name || displayName}</span>
+        <span className="profile-dropdown-email">{user?.email}</span>
+      </div>
+
+      <div className="profile-dropdown-divider" aria-hidden="true" />
+
+      <button
+        type="button"
+        className="profile-dropdown-item profile-dropdown-item--disabled"
+        role="menuitem"
+        disabled
+        title="Буде доступно у наступних спринтах"
+      >
+        Налаштування профілю
+      </button>
+
+      {user?.is_staff && (
+        <a
+          href="/admin/"
+          className="profile-dropdown-item"
+          role="menuitem"
+          onClick={onClose}
+        >
+          Панель адміністратора
+        </a>
+      )}
+
+      <button
+        type="button"
+        className="profile-dropdown-item profile-dropdown-item--danger"
+        role="menuitem"
+        onClick={onLogout}
+      >
+        Вийти
+      </button>
+    </>
+  );
+}
+
 export default function HomePage() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [likedIds, setLikedIds] = useState([]);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [isSideNav, setIsSideNav] = useState(() =>
-    typeof window !== "undefined" ? window.matchMedia("(min-width: 768px)").matches : false
-  );
-  const menuWrapRef = useRef(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarMenuOpen, setSidebarMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem("litera_sidebar_collapsed") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const mobileMenuRef = useRef(null);
+  const sidebarMenuRef = useRef(null);
+
+  function toggleSidebar() {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("litera_sidebar_collapsed", next ? "1" : "0");
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }
 
   const firstName =
     user?.first_name ||
     user?.full_name?.split(" ")[1] ||
     user?.full_name?.split(" ")[0] ||
     "користувачу";
+  const displayName = getDisplayName(user, firstName);
 
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 768px)");
-    const update = (e) => setIsSideNav(e.matches);
-    setIsSideNav(mq.matches);
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
-
-  useEffect(() => {
-    if (!menuOpen) return undefined;
+    if (!mobileMenuOpen && !sidebarMenuOpen) return undefined;
 
     const handleClickOutside = (event) => {
-      if (menuWrapRef.current && !menuWrapRef.current.contains(event.target)) {
-        setMenuOpen(false);
+      if (
+        mobileMenuOpen &&
+        mobileMenuRef.current &&
+        !mobileMenuRef.current.contains(event.target)
+      ) {
+        setMobileMenuOpen(false);
+      }
+      if (
+        sidebarMenuOpen &&
+        sidebarMenuRef.current &&
+        !sidebarMenuRef.current.contains(event.target)
+      ) {
+        setSidebarMenuOpen(false);
       }
     };
     const handleKeyDown = (event) => {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+        setSidebarMenuOpen(false);
+      }
     };
 
     document.addEventListener("pointerdown", handleClickOutside);
@@ -99,7 +200,7 @@ export default function HomePage() {
       document.removeEventListener("pointerdown", handleClickOutside);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [menuOpen]);
+  }, [mobileMenuOpen, sidebarMenuOpen]);
 
   function toggleLike(id) {
     setLikedIds((prev) =>
@@ -108,14 +209,159 @@ export default function HomePage() {
   }
 
   async function handleLogout() {
-    setMenuOpen(false);
+    setMobileMenuOpen(false);
+    setSidebarMenuOpen(false);
     await logout();
     navigate("/", { replace: true });
   }
 
   return (
-    <div className="home-page">
+    <div className={`home-page${sidebarCollapsed ? " home-page--sidebar-collapsed" : ""}`}>
       <div className="ambient-glow" aria-hidden="true" />
+
+      {/* Docked Sidebar for Tablet & Desktop (768px+) */}
+      <aside
+        className={`home-sidebar${sidebarCollapsed ? " home-sidebar--collapsed" : ""}`}
+        aria-label="Бічна навігація"
+      >
+        <div className="sidebar-brand">
+          <div className="sidebar-brand-marks" aria-label="Litéra" role="img">
+            <span className="sidebar-logo-mark" aria-hidden="true" />
+            <span className="lambda-mark sidebar-lambda-mark" aria-hidden="true" />
+          </div>
+          <button
+            type="button"
+            className="sidebar-toggle-btn"
+            aria-label={sidebarCollapsed ? "Розгорнути бічну панель" : "Згорнути бічну панель"}
+            aria-expanded={!sidebarCollapsed}
+            title={sidebarCollapsed ? "Розгорнути панель" : "Згорнути панель"}
+            onClick={toggleSidebar}
+          >
+            <SidebarToggleIcon />
+          </button>
+        </div>
+
+        <nav className="sidebar-nav" aria-label="Головна навігація">
+          <button
+            type="button"
+            className="sidebar-nav-item"
+            aria-current="page"
+            title={sidebarCollapsed ? "Домівка" : undefined}
+          >
+            <img
+              src={navHomeIcon}
+              alt=""
+              className="sidebar-nav-icon"
+              aria-hidden="true"
+              draggable="false"
+            />
+            <span className="sidebar-nav-label">Домівка</span>
+          </button>
+
+          <button
+            type="button"
+            className="sidebar-nav-item sidebar-nav-item--disabled"
+            aria-disabled="true"
+            disabled
+            title={sidebarCollapsed ? "Матеріали (незабаром)" : "Буде доступно у наступних спринтах"}
+          >
+            <img
+              src={navMaterialsIcon}
+              alt=""
+              className="sidebar-nav-icon"
+              aria-hidden="true"
+              draggable="false"
+            />
+            <span className="sidebar-nav-label">Матеріали</span>
+          </button>
+
+          <button
+            type="button"
+            className="sidebar-nav-item sidebar-nav-item--disabled"
+            aria-disabled="true"
+            disabled
+            title={sidebarCollapsed ? "Перевірка (незабаром)" : "Буде доступно у наступних спринтах"}
+          >
+            <img
+              src={navCheckIcon}
+              alt=""
+              className="sidebar-nav-icon"
+              aria-hidden="true"
+              draggable="false"
+            />
+            <span className="sidebar-nav-label">Перевірка</span>
+          </button>
+
+          <button
+            type="button"
+            className="sidebar-nav-item sidebar-nav-item--disabled"
+            aria-disabled="true"
+            disabled
+            title={sidebarCollapsed ? "Профіль (незабаром)" : "Буде доступно у наступних спринтах"}
+          >
+            <img
+              src={navProfileIcon}
+              alt=""
+              className="sidebar-nav-icon"
+              aria-hidden="true"
+              draggable="false"
+            />
+            <span className="sidebar-nav-label">Профіль</span>
+          </button>
+        </nav>
+
+        <div className="sidebar-footer" ref={sidebarMenuRef}>
+          <div className="sidebar-profile-row">
+            <button
+              type="button"
+              className="home-avatar home-avatar--sm sidebar-avatar-btn"
+              aria-label={sidebarCollapsed ? user?.full_name || "Меню профілю" : undefined}
+              aria-haspopup={sidebarCollapsed ? "menu" : undefined}
+              aria-expanded={sidebarCollapsed ? sidebarMenuOpen : undefined}
+              title={sidebarCollapsed ? displayName : undefined}
+              onClick={sidebarCollapsed ? () => setSidebarMenuOpen((prev) => !prev) : undefined}
+            >
+              {user?.avatar_url ? (
+                <img src={user.avatar_url} alt="" draggable="false" />
+              ) : (
+                <span aria-hidden="true">{getInitials(user)}</span>
+              )}
+            </button>
+            <span className="sidebar-profile-name" aria-hidden={sidebarCollapsed}>
+              {displayName}
+            </span>
+            <button
+              type="button"
+              className="sidebar-dots-btn"
+              aria-label="Меню профілю"
+              aria-haspopup="menu"
+              aria-expanded={sidebarMenuOpen}
+              aria-hidden={sidebarCollapsed}
+              tabIndex={sidebarCollapsed ? -1 : 0}
+              onClick={() => setSidebarMenuOpen((prev) => !prev)}
+            >
+              <DotsIcon />
+            </button>
+          </div>
+
+          {sidebarMenuOpen && (
+            <div
+              className={`profile-dropdown profile-dropdown--sidebar${
+                sidebarCollapsed ? " profile-dropdown--sidebar-collapsed" : ""
+              }`}
+              role="menu"
+              aria-label="Меню профілю"
+            >
+              <ProfileMenuContent
+                user={user}
+                displayName={displayName}
+                onLogout={handleLogout}
+                onClose={() => setSidebarMenuOpen(false)}
+              />
+            </div>
+          )}
+        </div>
+      </aside>
 
       <main className="home-container motion-screen motion-stagger">
         <header className="home-header">
@@ -123,14 +369,15 @@ export default function HomePage() {
             <h1 className="home-greeting">Привіт, {firstName}!</h1>
           </div>
 
-          <div className="profile-menu-wrap" ref={menuWrapRef}>
+          {/* Profile icon in upper right corner — visible on mobile only */}
+          <div className="profile-menu-wrap home-header-profile-mobile" ref={mobileMenuRef}>
             <button
               type="button"
               className="home-avatar"
               aria-label={user?.full_name || "Меню профілю"}
               aria-haspopup="menu"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
             >
               {user?.avatar_url ? (
                 <img src={user.avatar_url} alt={user.full_name || ""} draggable="false" />
@@ -139,44 +386,14 @@ export default function HomePage() {
               )}
             </button>
 
-            {menuOpen && (
+            {mobileMenuOpen && (
               <div className="profile-dropdown" role="menu" aria-label="Меню профілю">
-                <div className="profile-dropdown-header">
-                  <span className="profile-dropdown-name">{user?.full_name || firstName}</span>
-                  <span className="profile-dropdown-email">{user?.email}</span>
-                </div>
-
-                <div className="profile-dropdown-divider" aria-hidden="true" />
-
-                <button
-                  type="button"
-                  className="profile-dropdown-item profile-dropdown-item--disabled"
-                  role="menuitem"
-                  disabled
-                  title="Буде доступно у наступних спринтах"
-                >
-                  Налаштування профілю
-                </button>
-
-                {user?.is_staff && (
-                  <a
-                    href="/admin/"
-                    className="profile-dropdown-item"
-                    role="menuitem"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    Панель адміністратора
-                  </a>
-                )}
-
-                <button
-                  type="button"
-                  className="profile-dropdown-item profile-dropdown-item--danger"
-                  role="menuitem"
-                  onClick={handleLogout}
-                >
-                  Вийти
-                </button>
+                <ProfileMenuContent
+                  user={user}
+                  displayName={displayName}
+                  onLogout={handleLogout}
+                  onClose={() => setMobileMenuOpen(false)}
+                />
               </div>
             )}
           </div>
@@ -291,11 +508,12 @@ export default function HomePage() {
         </section>
       </main>
 
+      {/* Floating Liquid Glass bottom pill navbar — mobile only (< 768px) */}
       <div className="floating-nav-wrap">
         <GlassSurface
-          width={isSideNav ? 82 : "min(calc(100vw - 32px), 440px)"}
-          height={isSideNav ? 296 : 64}
-          borderRadius={isSideNav ? 36 : 999}
+          width="min(calc(100vw - 32px), 440px)"
+          height={64}
+          borderRadius={999}
           refraction={0.8}
           depth={20}
           dispersion={0.5}
